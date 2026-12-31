@@ -1,0 +1,8 @@
+file(READ "${INPUT}" hex HEX)
+string(LENGTH "${hex}" length)
+math(EXPR remainder "${length} % 8")
+if(NOT remainder EQUAL 0)
+    message(FATAL_ERROR "Invalid SPIR-V size")
+endif()
+string(REGEX REPLACE "(..)(..)(..)(..)" "0x\\4\\3\\2\\1u, " words "${hex}")
+file(WRITE "${OUTPUT}" "#pragma once\n#include <cstdint>\nnamespace spv { inline constexpr std::uint32_t ${SYMBOL}[] = {\n${words}\n}; }\n")

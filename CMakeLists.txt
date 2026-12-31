@@ -26,3 +26,31 @@ if(BUILD_TESTING)
         add_test(NAME ${test} COMMAND ${test}_test)
     endforeach()
 endif()
+
+if(NOT PARTICLE_VULKAN)
+    return()
+endif()
+
+find_program(GLSLANG_VALIDATOR NAMES glslangValidator glslang
+             HINTS "$ENV{VULKAN_SDK}/Bin" NO_CMAKE_FIND_ROOT_PATH)
+if(NOT GLSLANG_VALIDATOR)
+    message(FATAL_ERROR "Set GLSLANG_VALIDATOR to the host glslangValidator executable")
+endif()
+set(generated "${CMAKE_CURRENT_BINARY_DIR}/generated")
+file(MAKE_DIRECTORY "${generated}")
+foreach(shader IN ITEMS capture.comp simulate.comp local.comp blocks.comp scatter.comp
+                        clip.comp source.vert source.frag sprite.vert sprite.frag)
+    string(REPLACE "." "_" symbol "${shader}")
+    set(binary "${generated}/${shader}.spv")
+    set(header "${generated}/${shader}.hpp")
+    add_custom_command(OUTPUT "${header}"
+        COMMAND "${GLSLANG_VALIDATOR}" -V --target-env vulkan1.0
+                "-I${CMAKE_CURRENT_SOURCE_DIR}/shaders"
+                "${CMAKE_CURRENT_SOURCE_DIR}/shaders/${shader}" -o "${binary}"
+        COMMAND "${CMAKE_COMMAND}" "-DINPUT=${binary}" "-DOUTPUT=${header}"
+                "-DSYMBOL=${symbol}" -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/embed.cmake"
+        DEPENDS shaders/${shader} shaders/model.glsl shaders/scan.glsl tools/embed.cmake
+        VERBATIM)
+    list(APPEND headers "${header}")
+endforeach()
+add_custom_target(spirv DEPENDS ${headers})

@@ -1,0 +1,26 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "model.glsl"
+layout(local_size_x=128) in;
+#include "scan.glsl"
+layout(std430,binding=0) buffer Totals { uint totals[]; };
+layout(std430,binding=1) writeonly buffer Draw { uvec4 args; };
+
+void main() {
+    // Four consecutive groups per lane cover up to 512 groups on devices
+    // supporting only 128 invocations per workgroup. Each element has one owner.
+    uint groups = (frame.count + 127u) / 128u;
+    uint first = gl_LocalInvocationIndex * 4;
+    uint subtotal = 0;
+    uvec4 offsets;
+    for (uint j=0; j<4; ++j) {
+        offsets[j] = subtotal;
+        if (first+j < groups) subtotal += totals[first+j];
+    }
+    uint sum = inclusive(subtotal);
+    for (uint j=0; j<4; ++j) {
+        if (first+j < groups) totals[first+j] = sum - subtotal + offsets[j];
+    }
+    // A zero-item frame still executes this kernel, clearing stale counts.
+    if (gl_LocalInvocationIndex == 127) args = uvec4(4, sum, 0, 0);
+}

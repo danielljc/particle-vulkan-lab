@@ -1,0 +1,30 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "model.glsl"
+layout(local_size_x=128) in;
+layout(std430,binding=0) readonly buffer Seeds { Record seeds[]; };
+layout(std430,binding=1) writeonly buffer Sprites { Record sprites[]; };
+layout(std430,binding=2) writeonly buffer Masks { uint mask[]; };
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= frame.count) return;
+    Record seed = seeds[i];
+    vec2 uv = seed.data.xy;
+    float lift = seed.data.z;
+    float phase = seed.data.w;
+    float t = clamp((frame.progress - releaseTime(uv)) * 2.0, 0.0, 1.0);
+    float wave = sin(t * 6.28 + phase) - sin(phase);
+    vec2 drift = vec2((.72 + lift * .72) * t * t + .11 * t * wave,
+                     -(.12 + .50 * lift) * t + .13 * t * wave);
+    vec2 pos = vec2(112,88) + 160.0 * (uv + drift);
+    float radius = (.70 + .85 * lift) * (1.0 - .35 * t) * frame.density;
+    float alpha = seed.color.a * smoothstep(0.0,.10,t) * (1.0 - smoothstep(.30,1.0,t));
+    sprites[i].data = vec4(pos,radius,alpha);
+    sprites[i].color = seed.color;
+    if (frame.indirect != 0) {
+        bool intersects = all(greaterThan(pos + radius,vec2(0))) &&
+                          all(lessThan(pos - radius,vec2(frame.width,frame.height)));
+        mask[i] = alpha > 0.0 && intersects ? 1u : 0u;
+    }
+}

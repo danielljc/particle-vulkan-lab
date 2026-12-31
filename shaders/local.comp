@@ -1,0 +1,16 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "model.glsl"
+layout(local_size_x=128) in;
+#include "scan.glsl"
+layout(std430,binding=0) readonly buffer Flags { uint mask[]; };
+layout(std430,binding=1) writeonly buffer Offsets { uint offsets[]; };
+layout(std430,binding=2) writeonly buffer Totals { uint totals[]; };
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    uint keep = i < frame.count && mask[i] != 0 ? 1u : 0u;
+    uint sum = inclusive(keep);
+    if (i < frame.count) offsets[i] = sum - keep;
+    if (gl_LocalInvocationIndex == 127) totals[gl_WorkGroupID.x] = sum;
+}

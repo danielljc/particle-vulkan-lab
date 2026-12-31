@@ -1,0 +1,17 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "model.glsl"
+layout(local_size_x=128) in;
+layout(std430,binding=0) readonly buffer Bounds { vec4 rects[]; };
+layout(std430,binding=1) writeonly buffer Mask { uint mask[]; };
+layout(std430,binding=2) readonly buffer Damage { vec4 window; };
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= frame.count) return;
+    vec4 r = rects[i];
+    vec2 lo = max(r.xy,window.xy);
+    vec2 hi = min(r.zw,window.zw);
+    bool valid = !(any(isnan(r)) || any(isinf(r)) || any(isnan(window)) || any(isinf(window)));
+    mask[i] = valid && all(lessThan(lo,hi)) ? 1u : 0u;
+}
