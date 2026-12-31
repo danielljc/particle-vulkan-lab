@@ -75,13 +75,26 @@ Snapshot coverage(U32 percent) {
     return image;
 }
 
-Parameters parameters(U32 count, float progress, const Snapshot &source, bool indirect) {
-    source.validate();
+void updateFrame(Parameters &frame, U32 count, float progress, bool indirect) {
     if (count > capacity || !std::isfinite(progress) || progress < 0 || progress > 1) {
         throw std::invalid_argument("particle count or clock outside supported range");
     }
     const float density = std::min(2.4f, std::sqrt(20000.f / std::max(1u, count)));
-    return {count, progress, density, source.columns, source.rows, width, height, U32(indirect)};
+    frame.count = count;
+    frame.progress = progress;
+    frame.density = density;
+    frame.indirect = U32(indirect);
+}
+
+Parameters parameters(U32 count, float progress, const Snapshot &source, bool indirect) {
+    source.validate();
+    Parameters frame{};
+    frame.sourceWidth = source.columns;
+    frame.sourceHeight = source.rows;
+    frame.viewportWidth = width;
+    frame.viewportHeight = height;
+    updateFrame(frame, count, progress, indirect);
+    return frame;
 }
 
 Point seedAt(U32 i, const Snapshot &source) {

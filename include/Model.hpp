@@ -48,6 +48,7 @@ struct Snapshot {
 
 Snapshot landscape();
 Snapshot coverage(U32 percent);
+void updateFrame(Parameters &frame, U32 count, float progress, bool indirect);
 Parameters parameters(U32 count, float progress, const Snapshot &source, bool indirect);
 Point seedAt(U32 id, const Snapshot &source);
 Sprite evaluate(const Point &point, const Parameters &frame);
