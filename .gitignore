@@ -1,0 +1,10 @@
+/build*/
+/out/
+/sdk/
+.vs/
+.idea/
+*.user
+*.spv
+*.ppm
+__pycache__/
+.DS_Store
